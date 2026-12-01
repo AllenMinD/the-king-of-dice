@@ -155,12 +155,14 @@ function finishTurn(message, tossed) {
   game.phase = 'end';
   game.selected = [];
   game.pot = 0;
-  if (game.totals[game.player] >= TARGET) {
+  if (game.player === 1 && Math.max(...game.totals) >= TARGET) {
+    const [yours, opponents] = game.totals;
+    const winner = yours === opponents ? null : yours > opponents ? 0 : 1;
     game.phase = 'over';
-    game.hint = players[game.player]+'赢得了这场对局！';
+    game.hint = winner === null ? '双方同分，本局平局。' : players[winner]+'赢得了这场对局！';
     record(game.hint);
     render(tossed);
-    showResult();
+    showResult(winner);
     return;
   }
   schedule(() => {
@@ -171,18 +173,21 @@ function finishTurn(message, tossed) {
     }
     game.phase = 'ready';
     game.hint = game.player?'酒馆骰手准备掷骰。':'轮到你了，掷出六颗骰子。';
+    if (game.player && game.totals[0] >= TARGET) {
+      game.hint = '你已达标，酒馆骰手打完本回合后比较总分。';
+    }
     render();
     if (game.player) schedule(roll, 650);
   }, 1250);
   render(tossed);
 }
 
-function showResult() {
+function showResult(winner) {
   const dialog = $('resultDialog');
-  $('resultTitle').textContent = game.player === 0 ? '你赢了！' : players[1] + '获胜';
+  $('resultTitle').textContent = winner === null ? '平局' : winner === 0 ? '你赢了！' : players[1] + '获胜';
   $('resultPlayerScore').textContent = game.totals[0].toLocaleString();
   $('resultOpponentScore').textContent = game.totals[1].toLocaleString();
-  dialog.dataset.winner = trayIds[game.player];
+  dialog.dataset.winner = winner === null ? 'draw' : trayIds[winner];
   dialog.returnValue = '';
   dialog.showModal();
 }
@@ -232,7 +237,10 @@ function roll() {
     game.selected = best.indices.map(index => tossed[index]);
     const total = game.pot+best.points;
     const left = tossed.length - best.indices.length || DICE_COUNT;
-    const bank = game.totals[1]+total>=TARGET || total>=550 || (left<=2 && total>=150);
+    const projectedScore = game.totals[1] + total;
+    const bank = game.totals[0] >= TARGET
+      ? projectedScore >= game.totals[0]
+      : projectedScore >= TARGET || total >= 550 || (left <= 2 && total >= 150);
     game.hint = '酒馆骰手选中了 '+best.points+' 分。';
     render();
     schedule(()=>commit(bank),700);
