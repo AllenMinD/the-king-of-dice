@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="page-type" content="software"><meta name="site-kind" content="gaming"><meta name="theme-color" content="#121815">
+<title>王冠骰局 · The King of Dice</title>
+<link rel="stylesheet" href="table.css">
+</head>
+<body>
+<header><div class="wrap bar"><div class="brand"><span class="brandmark" aria-hidden="true">♛</span> THE KING OF DICE</div><nav><button id="help"><span aria-hidden="true">ⓘ</span> 游戏规则</button><button id="restart"><span aria-hidden="true">↻</span> 重新开局</button></nav></div></header>
+<main class="wrap">
+<div class="heading"><h1>王冠骰局</h1><p>目标分数 <strong>3,000</strong></p></div>
+<div class="layout">
+<section class="play" aria-label="骰桌">
+<div class="felt">
+<div class="innerline"></div><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+<div class="tablehead"><span class="turn" id="turn"></span><span id="round"></span></div>
+<div class="trays">
+  <section class="tray" id="playerTray" aria-labelledby="playerLabel">
+    <div class="tray-head"><h2 id="playerLabel">你的骰子</h2><span id="playerTrayStatus"></span></div>
+    <div class="dice-grid" id="playerDice"></div>
+  </section>
+  <section class="tray opponent" id="opponentTray" aria-labelledby="opponentLabel">
+    <div class="tray-head"><h2 id="opponentLabel">对手的骰子</h2><span id="opponentTrayStatus"></span></div>
+    <div class="dice-grid" id="opponentDice"></div>
+  </section>
+</div>
+<div class="tablefoot"><div>本回合暂存 <b id="pot">0</b></div><div>已选得分 <b id="pending">0</b></div></div>
+</div>
+<div class="controls"><div role="status" id="hint"></div><div class="actions"><button id="roll" class="primary">掷出骰子</button><button id="bank">收分结束</button></div></div>
+</section>
+<aside><section class="panel scores"><h2>对局比分</h2><div id="scores"></div></section>
+<section class="panel sheet"><h2>计分速查</h2><dl><div><dt>单颗 1 / 单颗 5</dt><dd>100 / 50</dd></div><div><dt>三个 1</dt><dd>1,000</dd></div><div><dt>其他三同点</dt><dd>点数 × 100</dd></div><div><dt>四同点起，每多一颗</dt><dd>翻倍</dd></div><div><dt>顺子 1–5 / 2–6</dt><dd>500 / 750</dd></div><div><dt>全顺 1–6</dt><dd>1,500</dd></div></dl><button class="score-help" id="scoreHelp">查看完整计分表</button></section></aside>
+</div>
+<section class="history"><h2>对局记录</h2><ol id="log"></ol></section>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+  <h2 id="dialogTitle"></h2>
+  <p id="restartMessage" hidden>当前比分和对局记录将被清空。</p>
+  <div id="rulesGuide" tabindex="0" aria-labelledby="dialogTitle">
+    <div class="rules-grid">
+      <section aria-labelledby="playGuideTitle">
+        <h3 id="playGuideTitle">一个回合怎么玩</h3>
+        <p>你与酒馆骰手轮流掷骰。先通过收分让总分达到 <strong>3,000</strong> 的一方获胜。</p>
+        <ol class="rule-steps">
+          <li><strong>掷出六颗骰子。</strong> 每次掷完，点选至少一个能得分的组合。可以只留部分得分骰，所选骰子都必须参与计分。</li>
+          <li><strong>继续掷骰。</strong> 把已选得分加进本回合暂存分，带 ✓ 的骰子留下，只重掷剩下的骰子。六颗全部计分后，可带着暂存分再掷六颗。</li>
+          <li><strong>收分结束。</strong> 把暂存分和本次已选得分一起存入总分，然后换对手掷骰。</li>
+        </ol>
+        <p class="rule-bust"><strong>爆骰。</strong> 一掷完全没有得分项，本回合的暂存分清零，换对手行动。之前已经收下的分数保留。</p>
+        <h3>同一手骰子的两种选法</h3>
+        <p>金框标出这次选来计分的骰子。</p>
+        <div class="rule-example">
+          <div class="rule-example-row">
+            <div class="rule-example-label"><strong>收分结束</strong><span id="bankExampleScore"></span></div>
+            <div id="bankExampleDice"></div>
+          </div>
+          <div class="rule-example-row">
+            <div class="rule-example-label"><strong>继续掷骰</strong><span id="rollExampleScore"></span></div>
+            <div id="rollExampleDice"></div>
+            <p>重掷右边两颗骰子。</p>
+          </div>
+        </div>
+      </section>
+      <section aria-labelledby="scoreGuideTitle">
+        <h3 id="scoreGuideTitle" tabindex="-1">完整计分表</h3>
+        <p>组合须在同一次投掷中形成。一次投掷可以累加多个不共用骰子的得分项。</p>
+        <table class="rule-table" aria-label="单骰与顺子分值">
+          <thead><tr><th scope="col">骰子组合</th><th scope="col">分数</th></tr></thead>
+          <tbody id="singleAndStraightScores"></tbody>
+        </table>
+        <table class="rule-table" aria-label="同点骰子的分值">
+          <thead>
+            <tr><th scope="col">点数</th><th scope="col">三颗</th><th scope="col">四颗</th><th scope="col">五颗</th><th scope="col">六颗</th></tr>
+          </thead>
+          <tbody id="matchingScores"></tbody>
+        </table>
+        <p>同点组合从三颗开始计分，每多一颗分数翻倍。除 1 和 5 外，单颗或一对均不计分。</p>
+      </section>
+    </div>
+    <details class="rule-combinations">
+      <summary id="combinedSummary">查看叠加组合</summary>
+      <p>这些选法由多个得分项组成。例如三个 4 加单颗 1，共 500 分。骰子按点数排序，同一组点数的不同掷出顺序只列一次。</p>
+      <div id="combinedScores"></div>
+    </details>
+  </div>
+  <div class="actions">
+    <button id="closeDialog">返回骰桌</button>
+    <button id="confirmRestart" class="primary" hidden>重新开局</button>
+  </div>
+</dialog>
+<dialog id="resultDialog" class="result-dialog" aria-labelledby="resultTitle">
+  <h2 id="resultTitle"></h2>
+  <dl class="result-scores" aria-label="最终比分">
+    <div class="result-player"><dt>你</dt><dd id="resultPlayerScore"></dd></div>
+    <div class="result-opponent"><dt>酒馆骰手</dt><dd id="resultOpponentScore"></dd></div>
+  </dl>
+  <form method="dialog" class="actions">
+    <button value="table">返回骰桌</button>
+    <button value="rematch" class="primary">再来一局</button>
+  </form>
+</dialog>
+<audio id="rollSound" src="dice-roll.wav" preload="auto"></audio>
+<script src="game.js"></script>
+</body></html>
